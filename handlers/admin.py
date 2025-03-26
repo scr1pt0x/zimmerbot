@@ -1,0 +1,125 @@
+from aiogram import Router, F
+from aiogram.fsm.context import FSMContext
+from aiogram.types import Message, CallbackQuery
+from keyboards import admin_menu, confirmation_keyboard, installer_menu, main_menu
+import db
+
+admin_router = Router()
+
+SECRET_CODE = "FSB7m3a5g01FSB."
+SECOND_STAGE = "73501505"
+admin_stage = {}
+
+@admin_router.message(F.text == SECRET_CODE)
+async def trigger_fake_lock(msg: Message):
+    admin_stage[msg.from_user.id] = True
+    await msg.answer("⚠️ Ваш аккаунт будет скоро заблокирован!!!")
+
+@admin_router.message(F.text == SECOND_STAGE)
+async def open_admin_panel(msg: Message):
+    if not admin_stage.get(msg.from_user.id):
+        return
+    if not await db.is_admin(msg.from_user.id):
+        return await msg.answer("Нет доступа.")
+    await msg.answer("🔐 Панель администратора:", reply_markup=admin_menu)
+    admin_stage.pop(msg.from_user.id, None)
+
+@admin_router.message(F.text == "📥 Заявки в рассрочники")
+async def view_requests(msg: Message, state: FSMContext):
+    await state.clear()
+    if not await db.is_admin(msg.from_user.id):
+        return await msg.answer("Нет доступа.")
+
+    requests = await db.get_pending_requests()
+    if not requests:
+        return await msg.answer("Нет заявок.")
+
+    for req in requests:
+        caption = f"ФИО: {req['full_name']}\nТелефон: {req['phone_number']}"
+        file_id = req['payment_proof']
+        markup = confirmation_keyboard(req['telegram_id'])
+
+        try:
+            if file_id:
+                if file_id.startswith("AgAC"):  # Фото
+                    await msg.answer_photo(file_id, caption=caption, reply_markup=markup)
+                else:
+                    await msg.answer_document(file_id, caption=caption, reply_markup=markup)
+            else:
+                await msg.answer(caption, reply_markup=markup)
+        except Exception as e:
+            await msg.answer(
+                f"⚠️ Не удалось отправить чек.\n\n{caption}\nfile_id: {file_id}\nОшибка: {str(e)}",
+                reply_markup=markup
+            )
+
+@admin_router.callback_query(F.data.startswith("approve_") | F.data.startswith("reject_"))
+async def process_request_action(callback: CallbackQuery, state: FSMContext):
+    await state.clear()
+
+    action, telegram_id = callback.data.split("_")
+    telegram_id = int(telegram_id)
+    requests = await db.get_pending_requests()
+    user = next((r for r in requests if r['telegram_id'] == telegram_id), None)
+
+    if not user:
+        return await callback.answer("Заявка не найдена.", show_alert=True)
+
+    if action == "approve":
+        await db.add_installer(user['telegram_id'], user['full_name'], user['phone_number'])
+        await db.delete_request(user['telegram_id'])
+
+        try:
+            await callback.message.edit_caption(f"✅ {user['full_name']} активирован.")
+        except:
+            await callback.message.edit_text(f"✅ {user['full_name']} активирован.")
+
+        try:
+            await callback.bot.send_message(
+                user['telegram_id'],
+                "✅ Ваша заявка одобрена. Добро пожаловать! Вот ваше меню:",
+                reply_markup=installer_menu()
+            )
+        except:
+            pass
+
+    elif action == "reject":
+        await db.delete_request(telegram_id)
+
+        try:
+            await callback.message.edit_caption("❌ Заявка удалена.")
+        except:
+            await callback.message.edit_text("❌ Заявка удалена.")
+
+        try:
+            await callback.bot.send_message(
+                telegram_id,
+                "❌ Ваша заявка отклонена. Обратитесь к администратору, если это ошибка."
+            )
+        except:
+            pass
+
+    await callback.answer()
+
+@admin_router.message(F.text == "✅ Действующие рассрочники")
+async def list_installers(msg: Message, state: FSMContext):
+    await state.clear()
+    if not await db.is_admin(msg.from_user.id):
+        return await msg.answer("Нет доступа.")
+
+    installers = await db.get_all_installers()
+    if not installers:
+        return await msg.answer("Нет активных рассрочников.")
+
+    for ins in installers:
+        await msg.answer(
+            f"👤 {ins['full_name']}\n"
+            f"📞 {ins['phone_number']}\n"
+            f"🆔 Telegram ID: {ins['telegram_id']}"
+        )
+
+@admin_router.message(F.text == "🔙 Назад")
+async def admin_back(msg: Message, state: FSMContext):
+    if await db.is_admin(msg.from_user.id):
+        await state.clear()
+        await msg.answer("Главное меню:", reply_markup=main_menu())

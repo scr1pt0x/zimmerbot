@@ -1,0 +1,221 @@
+from aiogram import Router, F
+from aiogram.types import Message, ContentType, ReplyKeyboardMarkup, KeyboardButton
+from aiogram.fsm.context import FSMContext
+from aiogram.filters import CommandStart
+from dateutil.relativedelta import relativedelta
+
+from states import ClientCalcState, ClientState
+from keyboards import main_menu, client_menu, send_phone_keyboard
+import db
+
+client_router = Router()
+
+
+@client_router.message(CommandStart())
+async def start_cmd(msg: Message, state: FSMContext):
+    await state.clear()
+    await msg.answer("Выберите, кто вы:", reply_markup=main_menu())
+
+
+@client_router.message(F.text == "Я клиент")
+async def handle_client_entry(msg: Message, state: FSMContext):
+    await state.clear()
+    client = await db.get_client_by_telegram(msg.from_user.id)
+    if client:
+        if client['full_name'] == 'Ожидание':
+            return await msg.answer(
+                "Вы зарегистрированы, но ещё не активированы. Ожидайте, пока вас подтвердит рассрочник.")
+        return await msg.answer(f"Добро пожаловать, {client['full_name']}!", reply_markup=client_menu())
+    await msg.answer("Пожалуйста, отправьте ваш номер телефона. Нажмите кнопку ниже.")
+    await msg.answer(
+        "👇👇👇",
+        reply_markup=send_phone_keyboard
+    )
+
+
+@client_router.message(F.contact)
+async def handle_contact(msg: Message):
+    phone = msg.contact.phone_number.replace('+7', '7').replace(' ', '').replace('(', '').replace(')', '').replace('-',
+                                                                                                                   '')
+    existing = await db.get_client_by_phone(phone)
+    if existing:
+        await db.update_client_telegram(phone, msg.from_user.id)
+        if existing['full_name'] == 'Ожидание':
+            await msg.answer("Вы зарегистрированы, ожидайте активации.")
+        else:
+            await msg.answer(f"Добро пожаловать, {existing['full_name']}!", reply_markup=client_menu())
+    else:
+        await db.add_client(None, "Ожидание", phone, msg.from_user.id)
+        await msg.answer("Ваш номер принят. Ожидайте, пока рассрочник добавит вас в систему.")
+
+
+@client_router.message(F.text == "📊 Сколько я должен?")
+async def how_much(msg: Message, state: FSMContext):
+    await state.clear()
+    user = await db.get_installer_by_telegram(msg.from_user.id)
+    if user:
+        return await msg.answer("Вы — рассрочник. Используйте своё меню.")
+    client = await db.get_client_by_telegram(msg.from_user.id)
+    if not client or client['full_name'] == 'Ожидание':
+        return await msg.answer("Вы ещё не активированы.")
+    inst = await db.get_installment_by_client_id(client['id'])
+    if not inst:
+        return await msg.answer("У вас пока нет активной рассрочки.")
+    payments = await db.get_payments_by_installment(inst['id'])
+    confirmed = [p for p in payments if p['is_confirmed']]
+    total_paid = sum(p['amount'] for p in confirmed)
+    remaining = inst['remaining_amount']
+    monthly = inst['monthly_payment']
+    next_pay = inst['start_date'] + relativedelta(months=len(confirmed))
+    delay_days = (msg.date.date() - next_pay).days if (msg.date.date() > next_pay) else 0
+
+    resp = f"📦 Сумма: {inst['total_amount']} ₽\n🧾 Срок: {inst['months']} мес.\n💸 Платёж/мес: {int(monthly)} ₽\n💰 Остаток: {remaining} ₽\n📅 Следующий платёж: {next_pay}"
+    if delay_days > 0:
+        resp = f"⚠️ У вас просрочка: {delay_days} дней!\n\n" + resp
+    await msg.answer(resp)
+
+
+@client_router.message(F.text == "💸 История платежей")
+async def payment_history(msg: Message, state:FSMContext):
+    await state.clear()
+    user = await db.get_installer_by_telegram(msg.from_user.id)
+    if user:
+        return await msg.answer("Вы — рассрочник. Используйте своё меню.")
+    client = await db.get_client_by_telegram(msg.from_user.id)
+    if not client or client['full_name'] == 'Ожидание':
+        return await msg.answer("Вы ещё не активированы.")
+    inst = await db.get_installment_by_client_id(client['id'])
+    if not inst:
+        return await msg.answer("У вас нет активной рассрочки.")
+    payments = await db.get_payments_by_installment(inst['id'])
+    if not payments:
+        return await msg.answer("Оплаты пока не зафиксированы.")
+    lines = [f"{p['paid_at']}: {p['amount']} ₽ ({'подтверждено' if p['is_confirmed'] else '🕓 ожидает подтверждения'})"
+             for p in payments]
+    await msg.answer("\n".join(lines))
+
+
+# Отправить чек
+@client_router.message(F.text == "📤 Отправить чек")
+async def send_proof(msg: Message, state: FSMContext):
+    await state.clear()
+    user = await db.get_installer_by_telegram(msg.from_user.id)
+    if user:
+        return await msg.answer("Вы — рассрочник. Отправка чеков не доступна.")
+
+    await state.set_state(ClientState.verified)  # ← 🔥 ОБЯЗАТЕЛЬНО
+
+    await msg.answer("Прикрепите скрин или PDF-файл оплаты.")
+
+
+@client_router.message(F.content_type.in_([ContentType.PHOTO, ContentType.DOCUMENT]), ClientState.verified)
+async def receive_proof(msg: Message):
+    client = await db.get_client_by_telegram(msg.from_user.id)
+    if not client:
+        return await msg.answer("Вы не зарегистрированы.")
+    inst = await db.get_installment_by_client_id(client['id'])
+    if not inst:
+        return await msg.answer("У вас нет активной рассрочки.")
+    file_id = msg.photo[-1].file_id if msg.photo else msg.document.file_id
+    await db.add_payment(inst['id'], 0, is_confirmed=False, proof=file_id)
+    await msg.answer("Чек получен. Ожидайте подтверждения.")
+
+
+# Рассчитать рассрочку (гостевой/клиент)
+@client_router.message(F.text == "📈 Рассчитать рассрочку")
+async def calc_entry(msg: Message, state: FSMContext):
+    await state.clear()
+    user = await db.get_installer_by_telegram(msg.from_user.id)
+    if user:
+        return await msg.answer("Вы — рассрочник. Используйте своё меню для расчёта.")
+    client = await db.get_client_by_telegram(msg.from_user.id)
+    if client and client['full_name'] != 'Ожидание':
+        await state.update_data(is_guest=False)
+        await msg.answer("Введите сумму товара:")
+    else:
+        await state.update_data(is_guest=True)
+        await msg.answer("Гостевой режим: введите сумму товара:")
+    await state.set_state(ClientCalcState.waiting_for_amount)
+
+
+@client_router.message(ClientCalcState.waiting_for_amount, F.text.isdigit())
+async def calc_amount(msg: Message, state: FSMContext):
+    await state.update_data(amount=int(msg.text))
+    await msg.answer("Введите срок рассрочки в месяцах (1–12):")
+    await state.set_state(ClientCalcState.waiting_for_months)
+
+
+@client_router.message(ClientCalcState.waiting_for_months, F.text.isdigit())
+async def calc_months(msg: Message, state: FSMContext):
+    data = await state.get_data()
+    months = int(msg.text)
+    if not 1 <= months <= 12:
+        return await msg.answer("Срок — от 1 до 12 месяцев.")
+    amount = data['amount']
+    client = await db.get_client_by_telegram(msg.from_user.id)
+    if client and client['installer_id']:
+        rate = await db.get_installer_rate(client['installer_id'], months)
+    else:
+        rate = round(months * 4, 2)
+
+    rate = float(rate)  # ← 🔥 вот он — критический фикс
+
+    total = round(amount + (amount * rate / 100), 2)
+    first = round(total * 0.3, 2)
+    remaining = round(total - first, 2)
+    monthly = round(remaining / months, 2)
+
+    await state.update_data(months=months, total=total, monthly=monthly)
+
+    await msg.answer(
+        f"Рассрочка с 30% взносом:\n"
+        f"💵 Сумма: {int(total)} ₽\n"
+        f"🔹 Взнос: {int(first)} ₽\n"
+        f"🔹 Остаток: {int(remaining)} ₽\n"
+        f"🔹 Платёж/мес: {int(monthly)} ₽"
+    )
+    await msg.answer(
+        f"Рассрочка без взноса:\n"
+        f"🔹 Платёж/мес: {int(round(total / months))} ₽"
+    )
+
+    btn = ReplyKeyboardMarkup(
+        keyboard=[[KeyboardButton(text="Своим взносом"), KeyboardButton(text="🔙 Назад")]],
+        resize_keyboard=True
+    )
+    await msg.answer("Хотите ввести свой взнос?", reply_markup=btn)
+    await state.set_state(ClientCalcState.wait_option_after_calc)
+
+
+@client_router.message(ClientCalcState.wait_option_after_calc, F.text == "Своим взносом")
+async def custom_first_start(msg: Message, state: FSMContext):
+    await msg.answer("Введите сумму первого взноса:")
+    await state.set_state(ClientCalcState.custom_first_payment)
+
+
+@client_router.message(ClientCalcState.custom_first_payment)
+async def custom_first_calc(msg: Message, state: FSMContext):
+    data = await state.get_data()
+    try:
+        custom = float(msg.text.replace(",", "."))
+    except ValueError:
+        return await msg.answer("⚠️ Введите сумму числом.")
+
+    total = data['total']
+    months = data['months']
+
+    if custom >= total:
+        return await msg.answer("Взнос не может быть больше или равен общей сумме!")
+
+    remaining = round(total - custom, 2)
+    monthly = round(remaining / months, 2)
+
+    await msg.answer(f"🔹 Остаток: {int(remaining)} ₽\n🔹 Платёж/мес: {int(monthly)} ₽")
+    await state.clear()
+
+
+@client_router.message(F.text == "🔙 Назад")
+async def back_from_calc(msg: Message, state: FSMContext):
+    await state.clear()
+    await msg.answer("Главное меню:", reply_markup=main_menu())
+

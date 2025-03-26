@@ -1,0 +1,8 @@
+.env
+__pycache__/
+*.pyc
+*.sqlite3
+*.log
+.venv/
+.idea/
+.DS_Store
