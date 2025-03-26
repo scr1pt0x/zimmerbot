@@ -1,3 +1,4 @@
+![Build](https://img.shields.io/badge/ZimmerBot-Running-green?style=flat-square&logo=telegram)
 # ZimmerBot
 
 🔥 Telegram-бот для управления рассрочками.  
