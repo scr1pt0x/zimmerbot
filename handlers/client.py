@@ -69,9 +69,20 @@ async def how_much(msg: Message, state: FSMContext):
     next_pay = inst['start_date'] + relativedelta(months=len(confirmed))
     delay_days = (msg.date.date() - next_pay).days if (msg.date.date() > next_pay) else 0
 
-    resp = f"📦 Сумма: {inst['total_amount']} ₽\n🧾 Срок: {inst['months']} мес.\n💸 Платёж/мес: {int(monthly)} ₽\n💰 Остаток: {remaining} ₽\n📅 Следующий платёж: {next_pay}"
+    if remaining == 0:
+        return await msg.answer("🎉 Вы полностью погасили рассрочку. Спасибо!")
+
+    resp = (
+        f"📦 Сумма: {inst['total_amount']} ₽\n"
+        f"🧾 Срок: {inst['months']} мес.\n"
+        f"💸 Платёж/мес: {monthly} ₽\n"
+        f"💰 Остаток: {remaining} ₽\n"
+        f"📅 Следующий платёж: {next_pay}"
+    )
+
     if delay_days > 0:
         resp = f"⚠️ У вас просрочка: {delay_days} дней!\n\n" + resp
+
     await msg.answer(resp)
 
 
@@ -218,4 +229,3 @@ async def custom_first_calc(msg: Message, state: FSMContext):
 async def back_from_calc(msg: Message, state: FSMContext):
     await state.clear()
     await msg.answer("Главное меню:", reply_markup=main_menu())
-

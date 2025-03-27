@@ -9,7 +9,11 @@ pool: asyncpg.Pool = None
 async def init_db():
     global pool
     ssl_context = ssl.create_default_context()
-    pool = await asyncpg.create_pool(**DB_CONFIG, ssl=ssl_context)
+    pool = await asyncpg.create_pool(
+        **DB_CONFIG,
+        ssl=ssl_context,
+        max_inactive_connection_lifetime=60  # или 30 сек
+    )
 
 # --- Админ ---
 async def is_admin(telegram_id):
