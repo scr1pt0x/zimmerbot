@@ -174,13 +174,19 @@ async def list_clients(msg: Message, state: FSMContext):
             continue
         payments = await db.get_payments_by_installment(i['id'])
         confirmed = [p for p in payments if p['is_confirmed']]
-        next_due = i['start_date'] + relativedelta(months=len(confirmed))
+        if i['remaining_amount'] == 0:
+            status = "✅ Клиент полностью оплатил рассрочку"
+        else:
+            next_due = i['start_date'] + relativedelta(months=len(confirmed))
+            status = f"📅 Следующий платёж: {next_due}"
+
         await msg.answer(
             f"👤 {c['full_name']}\n📞 {c['phone_number']}\n"
-            f"💰 Остаток: {i['remaining_amount']} ₽\n"
+            f"🛒 Товар: {i['item_name']}\n"
+            f"💰 Остаток: {int(i['remaining_amount'])} ₽\n"
             f"📆 Срок: {i['months']} мес.\n"
-            f"💸 Платёж/мес: {int(round(i['monthly_payment']))} ₽\n"
-            f"📅 Следующий платёж: {next_due}"
+            f"💸 Платёж/мес: {int(i['monthly_payment'])} ₽\n"
+            f"{status}"
         )
         has_output = True
 
