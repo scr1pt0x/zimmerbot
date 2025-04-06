@@ -94,12 +94,13 @@ async def update_client_telegram(phone_number, telegram_id):
         await conn.execute("UPDATE clients SET telegram_id = $1 WHERE phone_number = $2", telegram_id, phone_number)
 
 # --- Рассрочки ---
-async def create_installment(client_id, total_amount, months, monthly_payment, item_name=None, first_payment=0, start_date=None):
+async def create_installment(client_id, total_amount, months, monthly_payment, item_name=None, first_payment=0, start_date=None, item_price=0):
     async with pool.acquire() as conn:
         await conn.execute("""
             INSERT INTO installments (
                 client_id,
                 total_amount,
+                item_price,
                 months,
                 monthly_payment,
                 first_payment,
@@ -108,10 +109,10 @@ async def create_installment(client_id, total_amount, months, monthly_payment, i
                 item_name
             )
             VALUES (
-                $1, $2::NUMERIC, $3::INTEGER, $4::NUMERIC, $5::NUMERIC,
-                ($2::NUMERIC - $5::NUMERIC), $6::DATE, $7
+                $1, $2::NUMERIC, $8::NUMERIC, $3::INTEGER, $4::NUMERIC,
+                $5::NUMERIC, ($2::NUMERIC - $5::NUMERIC), $6::DATE, $7
             )
-        """, client_id, total_amount, months, monthly_payment, first_payment, start_date, item_name)
+        """, client_id, total_amount, months, monthly_payment, first_payment, start_date, item_name, item_price)
 
 async def get_installment_by_client_id(client_id):
     async with pool.acquire() as conn:

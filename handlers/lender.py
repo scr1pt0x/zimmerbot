@@ -145,7 +145,8 @@ async def client_finish(msg: Message, state: FSMContext):
         monthly_payment=monthly,
         item_name=data['item_name'],
         first_payment=data['paid_so_far'],
-        start_date=start_date
+        start_date=start_date,
+        item_price=data['amount']
     )
 
     # Увеличиваем оборот рассрочника
@@ -374,10 +375,26 @@ async def show_balance(msg: Message, state: FSMContext):
     if not bal:
         await db.create_balance_if_not_exists(inst['id'])
         bal = await db.get_installer_balance(inst['id'])
+
     in_hand = float(bal['in_hand'] or 0)
     in_rot = float(bal['in_rotation'] or 0)
+
+    # 🔥 Выручка по сохранённому item_price
+    clients = await db.get_clients_by_installer(inst['id'])
+    total_profit = 0
+    for c in clients:
+        i = await db.get_installment_by_client_id(c['id'])
+        if not i or i['remaining_amount'] == 0:
+            continue
+        total = float(i['total_amount'] or 0)
+        item = float(i['item_price'] or 0)
+        profit = max(0, total - item)
+        total_profit += profit
+
     await msg.answer(
-        f"💼 Наличные: {in_hand} ₽\n🏦 Оборот: {in_rot} ₽",
+        f"💼 В кармане: {int(in_hand)} ₽\n"
+        f"🏦 В обороте: {int(in_rot)} ₽\n"
+        f"📈 Ожидаемая выручка от оборота: {int(total_profit)} ₽",
         reply_markup=ReplyKeyboardMarkup(
             keyboard=[
                 [KeyboardButton(text="➕ Пополнить"), KeyboardButton(text="➖ Списать")],
