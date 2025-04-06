@@ -1,6 +1,6 @@
 from aiogram import filters
 from datetime import date, datetime
-from decimal import Decimal
+from decimal import Decimal, ROUND_HALF_UP
 from aiogram import Router, F
 from aiogram.types import Message, ReplyKeyboardMarkup, KeyboardButton, CallbackQuery, InlineKeyboardMarkup, \
     InlineKeyboardButton
@@ -181,12 +181,18 @@ async def list_clients(msg: Message, state: FSMContext):
             next_due = i['start_date'] + relativedelta(months=len(confirmed))
             status = f"📅 Следующий платёж: {next_due}"
 
+        total = Decimal(i['total_amount'] or 0)
+        item = Decimal(i['item_price'] or 0)
+        profit = max(Decimal(0), total - item)
+        profit_int = int(profit.to_integral_value(rounding=ROUND_HALF_UP))
+
         await msg.answer(
             f"👤 {c['full_name']}\n📞 {c['phone_number']}\n"
             f"🛒 Товар: {i['item_name']}\n"
             f"💰 Остаток: {int(i['remaining_amount'])} ₽\n"
             f"📆 Срок: {i['months']} мес.\n"
             f"💸 Платёж/мес: {int(i['monthly_payment'])} ₽\n"
+            f"📈 Твоя надбавка/выручка: {profit_int} ₽\n"
             f"{status}"
         )
         has_output = True
