@@ -52,6 +52,7 @@ admin_menu = ReplyKeyboardMarkup(
         [KeyboardButton(text="📥 Заявки в рассрочники"), KeyboardButton(text="✅ Действующие рассрочники")],
         [KeyboardButton(text="🔓 Продлить доступ")],
         [KeyboardButton(text="📂 Заявки на продление")],
+        [KeyboardButton(text="📊 Память в БД")],
         [KeyboardButton(text="🔙 Назад")]
     ],
     resize_keyboard=True

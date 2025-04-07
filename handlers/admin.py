@@ -161,6 +161,23 @@ async def view_renew_requests(msg: Message, state: FSMContext):
         else:
             await msg.answer(caption, reply_markup=kb)
 
+
+@admin_router.message(F.text == "📊 Память в БД")
+async def show_db_size(msg: Message, state: FSMContext):
+    await state.clear()
+    if not await db.is_admin(msg.from_user.id):
+        return await msg.answer("Нет доступа.")
+
+    used = await db.get_db_size_mb()
+    total = 1024
+    free = round(total - used, 1)
+
+    await msg.answer(
+        f"📦 Занято в базе данных: <b>{used} МБ из {total} МБ</b>\n"
+        f"💾 Свободно: <b>{free} МБ</b>",
+        parse_mode="HTML"
+    )
+
 @admin_router.message(F.text == "🔙 Назад")
 async def admin_back(msg: Message, state: FSMContext):
     if await db.is_admin(msg.from_user.id):

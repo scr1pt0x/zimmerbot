@@ -268,3 +268,9 @@ async def get_all_renew_requests():
 async def delete_renew_request(request_id):
     async with pool.acquire() as conn:
         await conn.execute("DELETE FROM access_renew_requests WHERE id = $1", request_id)
+
+async def get_db_size_mb():
+    async with pool.acquire() as conn:
+        size_bytes = await conn.fetchval("SELECT pg_database_size(current_database());")
+        size_mb = round(size_bytes / 1024 / 1024, 1)
+        return size_mb
