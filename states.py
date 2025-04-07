@@ -60,3 +60,9 @@ class AutoNotifyToggle(StatesGroup):
 
 class PaymentConfirm(StatesGroup):
     entering_amount = State()
+
+class AdminExtendAccess(StatesGroup):
+    awaiting_extend_id = State()
+
+class InstallerAccessRenewal(StatesGroup):
+    waiting_for_proof = State()

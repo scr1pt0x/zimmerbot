@@ -4,7 +4,6 @@ from aiogram import Bot, Dispatcher
 from aiogram.enums import ParseMode
 from aiogram.client.default import DefaultBotProperties
 from aiogram.fsm.storage.memory import MemoryStorage
-from aiogram.types import Message
 
 from handlers.client import client_router
 from handlers.installer import installer_router
@@ -33,10 +32,15 @@ dp.include_routers(
 )
 
 async def main():
-    await db.init_db()
-    asyncio.create_task(reminder_loop(bot))
-    print("Bot is running and DB connected.")
-    await dp.start_polling(bot, allowed_updates=dp.resolve_used_update_types())
+    try:
+        await db.init_db()
+        logging.info("✅ DB подключена")
+        asyncio.create_task(reminder_loop(bot))
+        logging.info("🔁 Запущен цикл напоминаний и контроля доступа")
+        logging.info("🤖 ZimmerBot запущен и готов к работе")
+        await dp.start_polling(bot, allowed_updates=dp.resolve_used_update_types())
+    except Exception as e:
+        logging.exception("❌ Ошибка при запуске бота:", exc_info=e)
 
 if __name__ == "__main__":
     asyncio.run(main())
