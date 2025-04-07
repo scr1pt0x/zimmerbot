@@ -117,15 +117,14 @@ async def client_paid_so_far(msg: Message, state: FSMContext):
 
 @lender_router.message(AddClient.next_payment_date)
 async def client_finish(msg: Message, state: FSMContext):
-
     try:
         start_date = datetime.strptime(msg.text.strip(), "%d.%m.%Y").date()
     except ValueError:
         return await msg.answer("Неверный формат. Введите дату как ДД.ММ.ГГГГ.")
 
     await state.update_data(start_date=start_date)
-
     data = await state.get_data()
+
     required = ['full_name', 'passport_number', 'phone', 'amount', 'months', 'item_name', 'paid_so_far', 'start_date']
     missing = [k for k in required if k not in data or data[k] in [None, ""]]
     if missing:
@@ -134,6 +133,7 @@ async def client_finish(msg: Message, state: FSMContext):
     inst = await db.get_installer_by_telegram(msg.from_user.id)
     await db.add_client(inst['id'], data['full_name'], data['phone'], passport_number=data['passport_number'])
     client = await db.get_client_by_phone(data['phone'])
+
     rate = float(await db.get_installer_rate(inst['id'], data['months']))
     total = round(data['amount'] * (1 + rate / 100), 2)
     monthly = round((total - data['paid_so_far']) / data['months'], 2)
@@ -149,13 +149,18 @@ async def client_finish(msg: Message, state: FSMContext):
         item_price=data['amount']
     )
 
-    # Увеличиваем оборот рассрочника
+    # 🔒 Безопасная проверка баланса
     bal = await db.get_installer_balance(inst['id'])
+    if not bal:
+        await db.create_balance_if_not_exists(inst['id'])
+        bal = await db.get_installer_balance(inst['id'])
+
     new_rot = float(bal['in_rotation'] or 0) + data['amount']
     await db.update_balance(inst['id'], in_rotation=new_rot)
 
     await msg.answer(
-        f"✅ Клиент добавлен.\n📦 Сумма: {total} ₽\n📆 Срок: {data['months']} мес.\n💸 Платёж/мес: {int(round(monthly))} ₽\n📅 Первый платёж: {start_date}",
+        f"✅ Клиент добавлен.\n📦 Сумма: {total} ₽\n📆 Срок: {data['months']} мес.\n"
+        f"💸 Платёж/мес: {int(round(monthly))} ₽\n📅 Первый платёж: {start_date}",
         reply_markup=installer_menu()
     )
     await state.clear()
