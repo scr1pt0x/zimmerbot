@@ -11,6 +11,7 @@ CREATE TABLE installers (
     full_name TEXT NOT NULL,
     phone_number TEXT NOT NULL,
     is_active BOOLEAN DEFAULT TRUE,
+    access_until DATE, -- 🔥 доступ ограничен
     created_at TIMESTAMP DEFAULT NOW()
 );
 
@@ -40,6 +41,7 @@ CREATE TABLE installments (
     id SERIAL PRIMARY KEY,
     client_id INTEGER REFERENCES clients(id) ON DELETE CASCADE,
     total_amount NUMERIC NOT NULL,
+    item_price NUMERIC DEFAULT 0,
     months INTEGER NOT NULL,
     monthly_payment NUMERIC NOT NULL,
     first_payment NUMERIC DEFAULT 0,
@@ -84,4 +86,12 @@ CREATE TABLE blacklist (
     reason TEXT,
     added_by INTEGER REFERENCES installers(id),
     added_at TIMESTAMP DEFAULT NOW()
+);
+
+-- 🔁 Заявки на продление доступа
+CREATE TABLE access_renew_requests (
+    id SERIAL PRIMARY KEY,
+    installer_id INTEGER REFERENCES installers(id) ON DELETE CASCADE,
+    file_id TEXT,
+    submitted_at TIMESTAMP DEFAULT NOW()
 );
