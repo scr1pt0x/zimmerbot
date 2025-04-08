@@ -64,11 +64,10 @@ python main.py
 
 ## 👑 Автор
 
-**Scr1ptox** — разработчик и автор архитектуры ZimmerBot.  
-🔗 [github.com/scr1ptox](https://github.com/scr1ptox)
+**Scr1ptox** — разработчик и автор архитектуры ZimmerBot.
 
 ---
 
 ## 🧱 Лицензия
 
-MIT — делай с ZimmerBot что хочешь. Только не хуже, чем Scr1ptox.
+MIT — делай с ZimmerBot что хочешь. Только не хуже, чем автор.
