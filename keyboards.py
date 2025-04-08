@@ -27,11 +27,11 @@ def installer_menu():
         keyboard=[
             [KeyboardButton(text="➕ Добавить клиента"), KeyboardButton(text="👥 Мои клиенты")],
             [KeyboardButton(text="📄 Напомнить об оплате"), KeyboardButton(text="📥 Фиксировать платеж вручную")],
-            [KeyboardButton(text="✅ Ожидающие подтверждения $"), KeyboardButton(text="💰 Мой баланс")],
+            [KeyboardButton(text="✅ Чеки, ожидающие подтверждения"), KeyboardButton(text="💰 Мой баланс")],
             [KeyboardButton(text="📊 Рассчитать рассрочку"), KeyboardButton(text="📊 Моя надбавка %")],
             [KeyboardButton(text="🔛 Просроченные должники"), KeyboardButton(text="⚙️ Автонапоминание")],
             [KeyboardButton(text="🔍 Проверить клиента"), KeyboardButton(text="🛒 Заказать товар")],
-            [KeyboardButton(text="🔙 Выйти в главное меню")]
+            [KeyboardButton(text="💰 Платежи через 3 дня")], [KeyboardButton(text="🔙 Выйти в главное меню")]
         ],
         resize_keyboard=True
     )

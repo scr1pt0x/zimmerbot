@@ -55,17 +55,24 @@ async def how_much(msg: Message, state: FSMContext):
     user = await db.get_installer_by_telegram(msg.from_user.id)
     if user:
         return await msg.answer("Вы — рассрочник. Используйте своё меню.")
+
     client = await db.get_client_by_telegram(msg.from_user.id)
     if not client or client['full_name'] == 'Ожидание':
         return await msg.answer("Вы ещё не активированы.")
+
     inst = await db.get_installment_by_client_id(client['id'])
     if not inst:
         return await msg.answer("У вас пока нет активной рассрочки.")
+
     payments = await db.get_payments_by_installment(inst['id'])
     confirmed = [p for p in payments if p['is_confirmed']]
     total_paid = sum(p['amount'] for p in confirmed)
-    remaining = inst['remaining_amount']
-    monthly = inst['monthly_payment']
+
+    remaining = int(round(inst['remaining_amount']))
+    monthly = int(round(inst['monthly_payment']))
+    total = int(round(inst['total_amount']))
+    paid = int(round(total_paid))
+
     next_pay = inst['start_date'] + relativedelta(months=len(confirmed))
     delay_days = (msg.date.date() - next_pay).days if (msg.date.date() > next_pay) else 0
 
@@ -73,9 +80,10 @@ async def how_much(msg: Message, state: FSMContext):
         return await msg.answer("🎉 Вы полностью погасили рассрочку. Спасибо!")
 
     resp = (
-        f"📦 Сумма: {inst['total_amount']} ₽\n"
+        f"📦 Сумма: {total} ₽\n"
         f"🧾 Срок: {inst['months']} мес.\n"
         f"💸 Платёж/мес: {monthly} ₽\n"
+        f"💵 Оплачено: {paid} ₽\n"
         f"💰 Остаток: {remaining} ₽\n"
         f"📅 Следующий платёж: {next_pay}"
     )

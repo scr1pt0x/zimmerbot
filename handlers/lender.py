@@ -166,7 +166,7 @@ async def client_finish(msg: Message, state: FSMContext):
     await state.clear()
 
 
-# Мои клиенты
+# 👥 Мои клиенты
 @lender_router.message(F.text == "👥 Мои клиенты")
 async def list_clients(msg: Message, state: FSMContext):
     await state.clear()
@@ -206,7 +206,7 @@ async def list_clients(msg: Message, state: FSMContext):
         await msg.answer("🕓 У вас пока нет клиентов с активной рассрочкой.")
 
 
-# Просроченные должники
+# 🔛 Просроченные должники
 @lender_router.message(F.text == "🔛 Просроченные должники")
 async def overdue_clients(msg: Message, state: FSMContext):
     await state.clear()
@@ -234,7 +234,7 @@ async def overdue_clients(msg: Message, state: FSMContext):
         await msg.answer("✅ Просрочек нет.")
 
 
-# Автонапоминание
+# ⚙️ Автонапоминание
 @lender_router.message(F.text == "⚙️ Автонапоминание")
 async def notify_toggle_menu(msg: Message, state: FSMContext):
     await state.clear()
@@ -273,7 +273,7 @@ async def notify_back(msg: Message, state: FSMContext):
     await msg.answer("Меню рассрочника:", reply_markup=installer_menu())
 
 
-# Напомнить вручную
+# 📄 Напомнить об оплате
 @lender_router.message(F.text == "📄 Напомнить об оплате")
 async def remind_manual(msg: Message, state: FSMContext):
     await state.clear()
@@ -313,7 +313,7 @@ async def send_manual_reminder(msg: Message, state: FSMContext):
     await state.clear()
 
 
-# Фиксировать платёж вручную
+# 📥 Фиксировать платеж вручную
 @lender_router.message(F.text == "📥 Фиксировать платеж вручную")
 async def fix_manual_payment_start(msg: Message, state: FSMContext):
     await state.clear()
@@ -377,7 +377,7 @@ async def fix_manual_payment_sum(msg: Message, state: FSMContext):
     await state.clear()
 
 
-# Баланс
+# 💰 Мой баланс
 @lender_router.message(F.text == "💰 Мой баланс")
 async def show_balance(msg: Message, state: FSMContext):
     await state.clear()
@@ -457,7 +457,7 @@ async def balance_process(msg: Message, state: FSMContext):
     await state.clear()
 
 
-# Рассчитать рассрочку (персональный)
+# 📊 Рассчитать рассрочку (персональный)
 @lender_router.message(F.text == "📊 Рассчитать рассрочку")
 async def calc_start(msg: Message, state: FSMContext):
     await state.clear()
@@ -538,7 +538,7 @@ async def custom_calc(msg: Message, state: FSMContext):
     await state.clear()
 
 
-# Проверить клиента
+# 🔍 Проверить клиента
 @lender_router.message(F.text == "🔍 Проверить клиента")
 async def check_start(msg: Message, state: FSMContext):
     await state.clear()
@@ -602,7 +602,7 @@ async def check_passport(msg: Message, state: FSMContext):
     await state.clear()
 
 
-# Заказать товар
+# 🛒 Заказать товар
 @lender_router.message(F.text == "🛒 Заказать товар")
 async def order_start(msg: Message, state: FSMContext):
     await state.clear()
@@ -682,7 +682,40 @@ async def order_calc(msg: Message, state: FSMContext):
     await state.clear()
 
 
-# Моя надбавка %
+# 💰 Платежи через 3 дня
+@lender_router.message(F.text == "💰 Платежи через 3 дня")
+async def show_upcoming_payments(msg: Message, state: FSMContext):
+    await state.clear()
+    inst = await db.get_installer_by_telegram(msg.from_user.id)
+    clients = await db.get_clients_by_installer(inst['id'])
+    today = date.today()
+    found = False
+
+    for c in clients:
+        i = await db.get_installment_by_client_id(c['id'])
+        if not i or i['remaining_amount'] <= 0:
+            continue
+
+        payments = await db.get_payments_by_installment(i['id'])
+        confirmed = [p for p in payments if p['is_confirmed']]
+        next_due = i['start_date'] + relativedelta(months=len(confirmed))
+        days_left = (next_due - today).days
+
+        if 0 <= days_left <= 3:
+            found = True
+            await msg.answer(
+                f"👤 {c['full_name']}\n"
+                f"📞 {c['phone_number']}\n"
+                f"💰 Остаток: {int(i['remaining_amount'])} ₽\n"
+                f"📅 Следующий платёж: {next_due} (через {days_left} дн.)\n"
+                f"💸 Платёж/мес: {int(i['monthly_payment'])} ₽"
+            )
+
+    if not found:
+        await msg.answer("✅ В ближайшие 3 дня платежей нет.")
+
+
+# 📊 Моя надбавка %
 @lender_router.message(F.text == "📊 Моя надбавка %")
 async def rate_menu(msg: Message, state: FSMContext):
     await state.clear()
@@ -730,8 +763,8 @@ async def rate_percent(msg: Message, state: FSMContext):
     await state.clear()
 
 
-# Ожидающие подтверждения $
-@lender_router.message(F.text == "✅ Ожидающие подтверждения $")
+# ✅ Чеки, ожидающие подтверждения
+@lender_router.message(F.text == "✅ Чеки, ожидающие подтверждения")
 async def check_unconfirmed(msg: Message, state: FSMContext):
     await state.clear()
     inst = await db.get_installer_by_telegram(msg.from_user.id)
@@ -767,7 +800,7 @@ async def check_unconfirmed(msg: Message, state: FSMContext):
         await msg.answer("🕓 Нет чеков, ожидающих подтверждения.")
 
 
-# Подтвердить чек → FSM: ввод суммы
+# ✅ Подтвердить чек → FSM: ввод суммы
 @lender_router.callback_query(F.data.startswith("confirm_"))
 async def confirm_prompt(cb: CallbackQuery, state: FSMContext):
     _, pid, iid = cb.data.split("_")
@@ -804,7 +837,7 @@ async def confirm_with_amount(msg: Message, state: FSMContext):
     await state.clear()
 
 
-# Удалить чек
+# ❌ Удалить чек
 @lender_router.callback_query(F.data.startswith("delete_"))
 async def delete_check(cb: CallbackQuery):
     pid = int(cb.data.split("_")[1])
