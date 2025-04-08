@@ -64,7 +64,7 @@ python main.py
 
 ## 👑 Автор
 
-**Scr1ptox** — архитектор рассрочек, контролёр ролей, мастер Git.  
+**Scr1ptox** — разработчик и автор архитектуры ZimmerBot.  
 🔗 [github.com/scr1ptox](https://github.com/scr1ptox)
 
 ---
