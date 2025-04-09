@@ -46,3 +46,14 @@ async def get_phone(msg: Message, state: FSMContext):
     )
 
     await state.set_state(InstallerRegistration.waiting_for_payment)
+
+
+@installer_router.message(F.text == "🧪 Я тестер ЮKassa (рассрочник)", InstallerRegistration.waiting_for_payment)
+async def tester_access_installer(msg: Message, state: FSMContext):
+    inst = await db.get_installer_by_telegram(msg.from_user.id)
+    if not inst:
+        return await msg.answer("❌ Вы не зарегистрированы.")
+
+    await db.extend_installer_access(inst['id'])
+    await state.clear()
+    await msg.answer("✅ Добро пожаловать в меню рассрочника, специалист ЮKassa!", reply_markup=installer_menu())
