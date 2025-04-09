@@ -29,8 +29,22 @@ async def handle_client_entry(msg: Message, state: FSMContext):
     await msg.answer("Пожалуйста, отправьте ваш номер телефона. Нажмите кнопку ниже.")
     await msg.answer(
         "👇👇👇",
-        reply_markup=send_phone_keyboard
+        reply_markup=ReplyKeyboardMarkup(
+            keyboard=[
+                [KeyboardButton(text="📱 Отправить номер", request_contact=True)],
+                [KeyboardButton(text="🧪 Я тестер ЮKassa")],
+                [KeyboardButton(text="🔙 Назад")]
+            ],
+            resize_keyboard=True,
+            one_time_keyboard=True
+        )
     )
+
+
+@client_router.message(F.text == "🧪 Я тестер ЮKassa")
+async def tester_access_client(msg: Message, state: FSMContext):
+    await state.clear()
+    await msg.answer("✅ Добро пожаловать, специалист ЮKassa!", reply_markup=client_menu())
 
 
 @client_router.message(F.contact)

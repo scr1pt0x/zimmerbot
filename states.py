@@ -3,7 +3,7 @@ from aiogram.fsm.state import State, StatesGroup
 class InstallerRegistration(StatesGroup):
     waiting_for_full_name = State()
     waiting_for_phone_number = State()
-    waiting_for_payment_proof = State()
+    waiting_for_payment = State()
 
 class ClientState(StatesGroup):
     verified = State()
@@ -63,6 +63,3 @@ class PaymentConfirm(StatesGroup):
 
 class AdminExtendAccess(StatesGroup):
     awaiting_extend_id = State()
-
-class InstallerAccessRenewal(StatesGroup):
-    waiting_for_proof = State()

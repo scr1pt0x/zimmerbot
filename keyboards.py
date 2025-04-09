@@ -10,6 +10,7 @@ def main_menu():
         resize_keyboard=True
     )
 
+
 # Меню клиента
 def client_menu():
     return ReplyKeyboardMarkup(
@@ -20,6 +21,7 @@ def client_menu():
         ],
         resize_keyboard=True
     )
+
 
 # Меню рассрочника
 def installer_menu():
@@ -46,12 +48,20 @@ send_phone_keyboard = ReplyKeyboardMarkup(
     one_time_keyboard=True
 )
 
+# Клавиатура для тестеров ЮKassa (после регистрации)
+tester_keyboard = ReplyKeyboardMarkup(
+    keyboard=[
+        [KeyboardButton(text="🧪 Я тестер ЮKassa")]
+    ],
+    resize_keyboard=True
+)
+
+
 # Меню админа
 admin_menu = ReplyKeyboardMarkup(
     keyboard=[
         [KeyboardButton(text="📥 Заявки в рассрочники"), KeyboardButton(text="✅ Действующие рассрочники")],
         [KeyboardButton(text="🔓 Продлить доступ")],
-        [KeyboardButton(text="📂 Заявки на продление")],
         [KeyboardButton(text="📊 Память в БД")],
         [KeyboardButton(text="🔙 Назад")]
     ],
@@ -59,22 +69,22 @@ admin_menu = ReplyKeyboardMarkup(
 )
 
 # Inline подтверждение заявки
-def confirmation_keyboard(telegram_id: int) -> InlineKeyboardMarkup:
-    return InlineKeyboardMarkup(
-        inline_keyboard=[
-            [
-                InlineKeyboardButton(text="✅ Активировать", callback_data=f"approve_{telegram_id}"),
-                InlineKeyboardButton(text="❌ Удалить", callback_data=f"reject_{telegram_id}")
-            ]
-        ]
-    )
+# def confirmation_keyboard(telegram_id: int) -> InlineKeyboardMarkup:
+#     return InlineKeyboardMarkup(
+#         inline_keyboard=[
+#             [
+#                 InlineKeyboardButton(text="✅ Активировать", callback_data=f"approve_{telegram_id}"),
+#                 InlineKeyboardButton(text="❌ Удалить", callback_data=f"reject_{telegram_id}")
+#             ]
+#         ]
+#     )
 
-def confirmation_keyboard_access(installer_id: int) -> InlineKeyboardMarkup:
-    return InlineKeyboardMarkup(
-        inline_keyboard=[
-            [
-                InlineKeyboardButton(text="✅ Продлить", callback_data=f"renew_accept_{installer_id}"),
-                InlineKeyboardButton(text="❌ Отклонить", callback_data=f"renew_reject_{installer_id}")
-            ]
-        ]
-    )
+# def confirmation_keyboard_access(installer_id: int) -> InlineKeyboardMarkup:
+#     return InlineKeyboardMarkup(
+#         inline_keyboard=[
+#             [
+#                 InlineKeyboardButton(text="✅ Продлить", callback_data=f"renew_accept_{installer_id}"),
+#                 InlineKeyboardButton(text="❌ Отклонить", callback_data=f"renew_reject_{installer_id}")
+#             ]
+#         ]
+#     )

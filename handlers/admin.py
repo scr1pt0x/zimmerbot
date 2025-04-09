@@ -1,8 +1,8 @@
 from aiogram import Router, F
 from aiogram.fsm.context import FSMContext
 from aiogram.types import Message, CallbackQuery
-from keyboards import admin_menu, confirmation_keyboard, installer_menu, main_menu, confirmation_keyboard_access
 from aiogram.filters import StateFilter
+from keyboards import admin_menu, confirmation_keyboard, installer_menu, main_menu
 from states import AdminExtendAccess
 import db
 
@@ -43,7 +43,7 @@ async def view_requests(msg: Message, state: FSMContext):
 
         try:
             if file_id:
-                if file_id.startswith("AgAC"):  # Фото
+                if file_id.startswith("AgAC"):
                     await msg.answer_photo(file_id, caption=caption, reply_markup=markup)
                 else:
                     await msg.answer_document(file_id, caption=caption, reply_markup=markup)
@@ -139,29 +139,6 @@ async def do_extend_access(msg: Message, state: FSMContext):
     await msg.answer(f"✅ Доступ для {inst['full_name']} продлён на 6 месяцев.")
     await state.clear()
 
-@admin_router.message(F.text == "📂 Заявки на продление")
-async def view_renew_requests(msg: Message, state: FSMContext):
-    await state.clear()
-    if not await db.is_admin(msg.from_user.id):
-        return await msg.answer("Нет доступа.")
-
-    requests = await db.get_all_renew_requests()
-    if not requests:
-        return await msg.answer("📭 Нет заявок на продление.")
-
-    for req in requests:
-        kb = confirmation_keyboard_access(req['telegram_id'])
-        caption = f"📝 Заявка на продление от {req['full_name']}"
-
-        if req['file_id']:
-            if req['file_id'].startswith("AgAC"):
-                await msg.answer_photo(req['file_id'], caption=caption, reply_markup=kb)
-            else:
-                await msg.answer_document(req['file_id'], caption=caption, reply_markup=kb)
-        else:
-            await msg.answer(caption, reply_markup=kb)
-
-
 @admin_router.message(F.text == "📊 Память в БД")
 async def show_db_size(msg: Message, state: FSMContext):
     await state.clear()
@@ -183,23 +160,3 @@ async def admin_back(msg: Message, state: FSMContext):
     if await db.is_admin(msg.from_user.id):
         await state.clear()
         await msg.answer("Главное меню:", reply_markup=main_menu())
-
-@admin_router.callback_query(F.data.startswith("renew_accept_") | F.data.startswith("renew_reject_"))
-async def handle_renew_decision(cb: CallbackQuery):
-    action, installer_id = cb.data.split("_")[1:]
-    installer_id = int(installer_id)
-    inst = await db.get_installer_by_id(installer_id)
-
-    if not inst:
-        return await cb.answer("Рассрочник не найден.", show_alert=True)
-
-    if action == "accept":
-        await db.extend_installer_access(installer_id)
-        await cb.message.edit_caption(f"✅ Доступ продлён для {inst['full_name']}")
-        await cb.bot.send_message(inst['telegram_id'], "✅ Ваш доступ успешно продлён. Добро пожаловать!")
-    elif action == "reject":
-        await cb.message.edit_caption("❌ Заявка отклонена.")
-        await cb.bot.send_message(inst['telegram_id'], "❌ Ваша заявка на продление отклонена.")
-
-    await db.delete_renew_request(installer_id)
-    await cb.answer()
