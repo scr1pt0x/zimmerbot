@@ -26,25 +26,19 @@ async def handle_client_entry(msg: Message, state: FSMContext):
             return await msg.answer(
                 "Вы зарегистрированы, но ещё не активированы. Ожидайте, пока вас подтвердит рассрочник.")
         return await msg.answer(f"Добро пожаловать, {client['full_name']}!", reply_markup=client_menu())
-    await msg.answer("Пожалуйста, отправьте ваш номер телефона. Нажмите кнопку ниже.")
+
     await msg.answer(
-        "👇👇👇",
-        reply_markup=ReplyKeyboardMarkup(
-            keyboard=[
-                [KeyboardButton(text="📱 Отправить номер", request_contact=True)],
-                [KeyboardButton(text="🧪 Я тестер ЮKassa")],
-                [KeyboardButton(text="🔙 Назад")]
-            ],
-            resize_keyboard=True,
-            one_time_keyboard=True
-        )
+        "Пожалуйста, отправьте ваш номер телефона. Нажмите кнопку ниже.\n"
+        "🧪 Или нажмите кнопку ниже, если вы специалист ЮKassa."
     )
 
+    await msg.answer("👇👇👇", reply_markup=send_phone_keyboard)
 
-@client_router.message(F.text == "🧪 Я тестер ЮKassa")
+
+@client_router.message(F.text == "🧪 Я тестер ЮKassa (клиент)")
 async def tester_access_client(msg: Message, state: FSMContext):
     await state.clear()
-    await msg.answer("✅ Добро пожаловать, специалист ЮKassa!", reply_markup=client_menu())
+    await msg.answer("✅ Добро пожаловать в меню клиента, специалист ЮKassa!", reply_markup=client_menu())
 
 
 @client_router.message(F.contact)

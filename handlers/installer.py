@@ -1,9 +1,9 @@
 from datetime import date
 from aiogram import Router, F
-from aiogram.types import Message, ContentType, ReplyKeyboardMarkup, KeyboardButton
+from aiogram.types import Message
 from aiogram.fsm.context import FSMContext
 from states import InstallerRegistration
-from keyboards import installer_menu, main_menu
+from keyboards import installer_menu, tester_keyboard
 import db
 
 installer_router = Router()
@@ -39,13 +39,10 @@ async def get_phone(msg: Message, state: FSMContext):
     await state.update_data(phone=phone)
 
     await msg.answer(
-        "💳 Оплатите 15 000 ₽ через ссылку ЮKassa (будет выдана позже)",
-        reply_markup=ReplyKeyboardMarkup(
-            keyboard=[
-                [KeyboardButton(text="🧪 Я тестер ЮKassa")]
-            ],
-            resize_keyboard=True
-        )
+        "📝 Регистрация завершена.\n\n"
+        "💳 Оплатите 15 000 ₽ через ссылку ЮKassa (будет выдана позже)\n"
+        "🧪 Или нажмите кнопку ниже, если вы специалист ЮKassa.",
+        reply_markup=tester_keyboard
     )
 
     await state.set_state(InstallerRegistration.waiting_for_payment)

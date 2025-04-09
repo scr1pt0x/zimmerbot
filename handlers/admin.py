@@ -1,8 +1,8 @@
 from aiogram import Router, F
 from aiogram.fsm.context import FSMContext
-from aiogram.types import Message, CallbackQuery
+from aiogram.types import Message
 from aiogram.filters import StateFilter
-from keyboards import admin_menu, installer_menu, main_menu
+from keyboards import admin_menu, main_menu
 from states import AdminExtendAccess
 import db
 

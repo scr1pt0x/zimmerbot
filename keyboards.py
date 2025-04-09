@@ -42,6 +42,7 @@ def installer_menu():
 send_phone_keyboard = ReplyKeyboardMarkup(
     keyboard=[
         [KeyboardButton(text="📱 Отправить номер", request_contact=True)],
+        [KeyboardButton(text="🧪 Я тестер ЮKassa (клиент)")],
         [KeyboardButton(text="🔙 Назад")]
     ],
     resize_keyboard=True,
@@ -51,7 +52,7 @@ send_phone_keyboard = ReplyKeyboardMarkup(
 # Клавиатура для тестеров ЮKassa (после регистрации)
 tester_keyboard = ReplyKeyboardMarkup(
     keyboard=[
-        [KeyboardButton(text="🧪 Я тестер ЮKassa")]
+        [KeyboardButton(text="🧪 Я тестер ЮKassa (рассрочник)")]
     ],
     resize_keyboard=True
 )
