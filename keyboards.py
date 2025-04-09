@@ -60,7 +60,7 @@ tester_keyboard = ReplyKeyboardMarkup(
 # Меню админа
 admin_menu = ReplyKeyboardMarkup(
     keyboard=[
-        [KeyboardButton(text="📥 Заявки в рассрочники"), KeyboardButton(text="✅ Действующие рассрочники")],
+        [KeyboardButton(text="✅ Действующие рассрочники")],
         [KeyboardButton(text="🔓 Продлить доступ")],
         [KeyboardButton(text="📊 Память в БД")],
         [KeyboardButton(text="🔙 Назад")]
