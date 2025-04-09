@@ -1,8 +1,9 @@
+from typing import Optional
 import asyncpg
 import ssl
 from config import DB_CONFIG
 
-pool: asyncpg.Pool = None
+pool: Optional[asyncpg.Pool] = None
 
 async def init_db():
     global pool

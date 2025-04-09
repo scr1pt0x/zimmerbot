@@ -399,7 +399,7 @@ async def show_balance(msg: Message, state: FSMContext):
             continue
         total = float(i['total_amount'] or 0)
         item = float(i['item_price'] or 0)
-        profit = max(0, total - item)
+        profit = int(round(max(0.0, total - item)))
         total_profit += profit
 
     await msg.answer(
