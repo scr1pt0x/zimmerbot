@@ -66,7 +66,7 @@ async def how_much(msg: Message, state: FSMContext):
 
     client = await db.get_client_by_telegram(msg.from_user.id)
     if not client or client['full_name'] == 'Ожидание':
-        return await msg.answer("Вы ещё не активированы.")
+        return await msg.answer("Вы ещё не активированы рассрочником.")
 
     inst = await db.get_installment_by_client_id(client['id'])
     if not inst:
@@ -110,7 +110,7 @@ async def payment_history(msg: Message, state:FSMContext):
         return await msg.answer("Вы — рассрочник. Используйте своё меню.")
     client = await db.get_client_by_telegram(msg.from_user.id)
     if not client or client['full_name'] == 'Ожидание':
-        return await msg.answer("Вы ещё не активированы.")
+        return await msg.answer("Вы ещё не активированы рассрочником..")
     inst = await db.get_installment_by_client_id(client['id'])
     if not inst:
         return await msg.answer("У вас нет активной рассрочки.")
