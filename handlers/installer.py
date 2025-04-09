@@ -50,10 +50,19 @@ async def get_phone(msg: Message, state: FSMContext):
 
 @installer_router.message(F.text == "🧪 Я тестер ЮKassa (рассрочник)", InstallerRegistration.waiting_for_payment)
 async def tester_access_installer(msg: Message, state: FSMContext):
-    inst = await db.get_installer_by_telegram(msg.from_user.id)
-    if not inst:
-        return await msg.answer("❌ Вы не зарегистрированы.")
+    data = await state.get_data()
+    full_name = data.get("full_name")
+    phone = data.get("phone")
 
-    await db.extend_installer_access(inst['id'])
+    if not full_name or not phone:
+        return await msg.answer("⚠️ Не найдены данные регистрации. Начните сначала.")
+
+    # Добавляем рассрочника
+    await db.add_installer(msg.from_user.id, full_name, phone)
+
+    # Получаем и создаём баланс
+    inst = await db.get_installer_by_telegram(msg.from_user.id)
+    await db.create_balance_if_not_exists(inst["id"])
+
     await state.clear()
     await msg.answer("✅ Добро пожаловать в меню рассрочника, специалист ЮKassa!", reply_markup=installer_menu())
