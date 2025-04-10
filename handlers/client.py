@@ -5,7 +5,7 @@ from aiogram.filters import CommandStart
 from dateutil.relativedelta import relativedelta
 
 from states import ClientCalcState, ClientState
-from keyboards import main_menu, client_menu, send_phone_keyboard
+from keyboards import main_menu, client_menu, send_phone_keyboard, project_info_keyboard
 import db
 
 client_router = Router()
@@ -247,23 +247,61 @@ async def back_from_calc(msg: Message, state: FSMContext):
     await msg.answer("Главное меню:", reply_markup=main_menu())
 
 
+#Пункты в главном меню
 @client_router.message(F.text == "ℹ️ О проекте")
-async def about_project(msg: Message):
+async def show_project_info_menu(msg: Message):
+    await msg.answer("Выберите раздел:", reply_markup=project_info_keyboard)
+
+
+@client_router.message(F.text == "🛡 Политика безопасности")
+async def show_security(msg: Message):
     await msg.answer(
-        "<b>🛡 Политика безопасности:</b>\n"
-        "Все операции в боте защищены и выполняются с использованием Telegram ID.\n"
-        "Передача данных осуществляется через Telegram API по зашифрованному каналу (HTTPS).\n\n"
+        "<b>🛡 Политика безопасности</b>\n\n"
+        "Все операции выполняются по защищённому протоколу Telegram API (HTTPS).\n"
+        "Telegram ID используется как единственный способ идентификации.\n"
+        "Доступ к кабинету ограничен по токену и Telegram ID.",
+        parse_mode="HTML"
+    )
 
-        "<b>🔒 Политика конфиденциальности:</b>\n"
-        "Бот 'Рассрочник' обрабатывает персональные данные пользователей (ФИО, телефон, паспорт) исключительно "
-        "в целях оформления рассрочек.\n"
-        "Данные не передаются третьим лицам и не используются для маркетинга.\n"
-        "Обработка данных производится в соответствии с ФЗ №152 'О персональных данных' от 27.07.2006.\n\n"
 
-        "<b>ℹ️ О боте:</b>\n"
-        "«Рассрочник» — Telegram-сервис для оформления и управления рассрочками. "
-        "Используется продавцами и клиентами без необходимости сайта или личного кабинета.\n"
-        "Разработан Scr1ptox.\n"
-        "Бот не собирает лишнюю информацию и не использует cookie или IP-отслеживание.\n",
+@client_router.message(F.text == "🔒 Политика конфиденциальности")
+async def show_privacy(msg: Message):
+    await msg.answer(
+        "<b>🔒 Политика конфиденциальности</b>\n\n"
+        "Бот «Рассрочник» обрабатывает персональные данные (ФИО, телефон, паспорт) "
+        "только для целей оформления рассрочек.\n"
+        "Данные не передаются третьим лицам и не используются для рекламы.\n"
+        "Обработка производится в соответствии с ФЗ №152 от 27.07.2006.",
+        parse_mode="HTML"
+    )
+
+
+@client_router.message(F.text == "📃 Условия предоставления сервиса")
+async def show_terms(msg: Message):
+    await msg.answer(
+        "<b>📃 Условия предоставления сервиса</b>\n\n"
+        "Используя бота «Рассрочник», вы соглашаетесь с тем, что сервис не гарантирует 100% результат.\n"
+        "Бот предназначен для автоматизации и удобства, но решение о покупке пользованием сервиса принимает пользователь.",
+        parse_mode="HTML"
+    )
+
+
+@client_router.message(F.text == "⚠️ Отказ от ответственности")
+async def show_disclaimer(msg: Message):
+    await msg.answer(
+        "<b>⚠️ Отказ от ответственности</b>\n\n"
+        "Бот не несёт ответственности за действия третьих лиц, отказ Telegram или сбои подключения.\n"
+        "Пользователь несёт полную ответственность за вводимые данные и операции.",
+        parse_mode="HTML"
+    )
+
+
+@client_router.message(F.text == "ℹ️ О боте")
+async def show_about_bot(msg: Message):
+    await msg.answer(
+        "<b>ℹ️ О боте</b>\n\n"
+        "«Рассрочник» — Telegram-сервис для рассрочников: управления клиентами, добавления оформленных рассрочек и автоматизации взаимодействия.\n"
+        "Разработан Scriptox.\n"
+        "Работает без сайтов и лишнего шума — только Telegram.",
         parse_mode="HTML"
     )
