@@ -5,7 +5,8 @@ def main_menu():
     return ReplyKeyboardMarkup(
         keyboard=[
             [KeyboardButton(text="Я клиент"), KeyboardButton(text="Я рассрочник")],
-            [KeyboardButton(text="📈 Рассчитать рассрочку")]
+            [KeyboardButton(text="📈 Рассчитать рассрочку")],
+            [KeyboardButton(text="ℹ️ О проекте")]
         ],
         resize_keyboard=True
     )
