@@ -6,11 +6,23 @@ def main_menu():
         keyboard=[
             [KeyboardButton(text="Я клиент"), KeyboardButton(text="Я рассрочник")],
             [KeyboardButton(text="📈 Рассчитать рассрочку")],
-            [KeyboardButton(text="ℹ️ О проекте")]
+            [KeyboardButton(text="ℹ️ О проекте")],
         ],
         resize_keyboard=True
     )
 
+#Пункты в главном меню
+project_info_keyboard = ReplyKeyboardMarkup(
+    keyboard=[
+        [KeyboardButton(text="🛡 Политика безопасности")],
+        [KeyboardButton(text="🔒 Политика конфиденциальности")],
+        [KeyboardButton(text="📃 Условия предоставления сервиса")],
+        [KeyboardButton(text="⚠️ Отказ от ответственности")],
+        [KeyboardButton(text="ℹ️ О боте")],
+        [KeyboardButton(text="🔙 Назад")]
+    ],
+    resize_keyboard=True
+)
 
 # Меню клиента
 def client_menu():
