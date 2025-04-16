@@ -81,12 +81,13 @@ async def my_installments(msg: Message, state: FSMContext):
 
     client_entries = await db.get_all_clients_by_telegram(msg.from_user.id)
     if not client_entries:
-        return await msg.answer("У вас пока нет активных рассрочек.")
+        return await msg.answer("У вас нет активных рассрочек.")
 
     for client in client_entries:
         if client['full_name'] == 'Ожидание':
             continue
 
+        installer = await db.get_installer_by_id(client['installer_id'])
         inst = await db.get_installment_by_client_id(client['id'])
         if not inst:
             continue
@@ -111,7 +112,7 @@ async def my_installments(msg: Message, state: FSMContext):
         delay_info = f"⚠️ Просрочка: {delay_days} дн.\n" if delay_days > 0 else ""
 
         resp = (
-            f"🧑‍💼 Рассрочка от: {client['full_name']}\n"
+            f"🧑‍💼 Рассрочка от: {installer['full_name']}\n"
             f"🛒 Товар: {inst['item_name']}\n"
             f"📦 Сумма: {total} ₽ | {inst['months']} мес.\n"
             f"💸 Платёж/мес: {monthly} ₽\n"

@@ -80,6 +80,12 @@ async def get_client_by_phone(phone_number):
     async with pool.acquire() as conn:
         return await conn.fetchrow("SELECT * FROM clients WHERE phone_number = $1", phone_number)
 
+
+async def get_clients_by_phone(phone_number):
+    async with pool.acquire() as conn:
+        return await conn.fetch("SELECT * FROM clients WHERE phone_number = $1", phone_number)
+
+
 async def get_client_by_telegram(telegram_id):
     async with pool.acquire() as conn:
         return await conn.fetchrow("SELECT * FROM clients WHERE telegram_id = $1", telegram_id)
@@ -93,8 +99,9 @@ async def update_client_telegram(phone_number, telegram_id, installer_id):
         await conn.execute("""
             UPDATE clients
             SET telegram_id = $1
-            WHERE phone_number = $2 AND installer_id = $3
+            WHERE phone_number = $2 AND installer_id = $3 AND telegram_id IS NULL
         """, telegram_id, phone_number, installer_id)
+
 
 # --- Рассрочки ---
 async def create_installment(client_id, total_amount, months, monthly_payment, item_name=None, first_payment=0, start_date=None, item_price=0):
@@ -271,8 +278,3 @@ async def get_client_by_phone_and_installer(phone_number, installer_id):
         return await conn.fetchrow("""
             SELECT * FROM clients WHERE phone_number = $1 AND installer_id = $2
         """, phone_number, installer_id)
-    
-
-async def get_clients_by_phone(phone_number):
-    async with pool.acquire() as conn:
-        return await conn.fetch("SELECT * FROM clients WHERE phone_number = $1", phone_number)
