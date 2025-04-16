@@ -250,28 +250,13 @@ async def extend_installer_access(installer_id, days=180):
             WHERE id = $2
         """, days, installer_id)
 
-# --- Заявки на продление доступа ---
-# async def add_access_renew_request(installer_id, file_id):
-#     async with pool.acquire() as conn:
-#         await conn.execute("""
-#             INSERT INTO access_renew_requests (installer_id, file_id)
-#             VALUES ($1, $2)
-#         """, installer_id, file_id)
-
-# async def get_all_renew_requests():
-#     async with pool.acquire() as conn:
-#         return await conn.fetch("""
-#             SELECT r.id, r.file_id, r.submitted_at, i.telegram_id, i.full_name
-#             FROM access_renew_requests r
-#             JOIN installers i ON r.installer_id = i.id
-#         """)
-
-# async def delete_renew_request(request_id):
-#     async with pool.acquire() as conn:
-#         await conn.execute("DELETE FROM access_renew_requests WHERE id = $1", request_id)
 
 async def get_db_size_mb():
     async with pool.acquire() as conn:
         size_bytes = await conn.fetchval("SELECT pg_database_size(current_database());")
         size_mb = round(size_bytes / 1024 / 1024, 1)
         return size_mb
+
+async def get_all_clients_by_telegram(telegram_id):
+    async with pool.acquire() as conn:
+        return await conn.fetch("SELECT * FROM clients WHERE telegram_id = $1", telegram_id)
