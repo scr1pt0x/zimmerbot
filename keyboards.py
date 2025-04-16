@@ -28,7 +28,7 @@ project_info_keyboard = ReplyKeyboardMarkup(
 def client_menu():
     return ReplyKeyboardMarkup(
         keyboard=[
-            [KeyboardButton(text="📊 Сколько я должен?"), KeyboardButton(text="💸 История платежей")],
+            [KeyboardButton(text="📂 Мои рассрочки"), KeyboardButton(text="💸 История платежей")],
             [KeyboardButton(text="📤 Отправить чек"), KeyboardButton(text="📈 Рассчитать рассрочку")],
             [KeyboardButton(text="🔙 Назад")]
         ],
