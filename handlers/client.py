@@ -20,19 +20,23 @@ async def start_cmd(msg: Message, state: FSMContext):
 @client_router.message(F.text == "Я клиент")
 async def handle_client_entry(msg: Message, state: FSMContext):
     await state.clear()
-    client = await db.get_client_by_telegram(msg.from_user.id)
-    if client:
-        if client['full_name'] == 'Ожидание':
-            return await msg.answer(
-                "Вы зарегистрированы, но ещё не активированы. Ожидайте, пока вас подтвердит рассрочник.")
-        return await msg.answer(f"Добро пожаловать, {client['full_name']}!", reply_markup=client_menu())
 
-    await msg.answer(
-        "Пожалуйста, отправьте ваш номер телефона. Нажмите кнопку ниже.\n"
-        "🧪 Или нажмите кнопку ниже, если вы специалист ЮKassa."
-    )
+    client_entries = await db.get_all_clients_by_telegram(msg.from_user.id)
 
-    await msg.answer("👇👇👇", reply_markup=send_phone_keyboard)
+    if not client_entries:
+        await msg.answer(
+            "Пожалуйста, отправьте ваш номер телефона. Нажмите кнопку ниже.\n"
+            "🧪 Или нажмите кнопку ниже, если вы специалист ЮKassa."
+        )
+        return await msg.answer("👇👇👇", reply_markup=send_phone_keyboard)
+
+    # Если есть хотя бы один полноценный клиент — заходим
+    activated = next((c for c in client_entries if c['full_name'] != 'Ожидание'), None)
+    if activated:
+        return await msg.answer(f"Добро пожаловать, {activated['full_name']}!", reply_markup=client_menu())
+
+    # Если все записи — 'Ожидание'
+    return await msg.answer("Вы зарегистрированы, но ещё не активированы. Ожидайте, пока вас подтвердит рассрочник.")
 
 
 @client_router.message(F.text == "🧪 Я тестер ЮKassa (клиент)")
@@ -46,27 +50,28 @@ async def handle_contact(msg: Message):
     phone = msg.contact.phone_number.replace('+7', '7') \
         .replace(' ', '').replace('(', '').replace(')', '').replace('-', '')
 
-    # Найти ВСЕХ клиентов по этому номеру
     client_entries = await db.get_clients_by_phone(phone)
 
     if client_entries:
+        updated = False
         for client in client_entries:
-            # Если Telegram ID еще не установлен — обновляем
             if not client['telegram_id']:
                 await db.update_client_telegram(phone, msg.from_user.id, client['installer_id'])
+                updated = True
 
-        # Ищем первую запись с уже установленным Telegram ID
-        active = next((c for c in client_entries if c['telegram_id'] == msg.from_user.id), None)
+        # Повторно получаем после обновления
+        client_entries = await db.get_clients_by_phone(phone)
 
-        if active:
-            if active['full_name'] == 'Ожидание':
-                await msg.answer("Вы зарегистрированы, ожидайте активации.")
-            else:
-                await msg.answer(f"Добро пожаловать, {active['full_name']}!", reply_markup=client_menu())
-        else:
-            await msg.answer("Ваш номер принят. Ожидайте, пока рассрочник добавит вас в систему.")
+        activated = next((c for c in client_entries if c['telegram_id'] == msg.from_user.id and c['full_name'] != 'Ожидание'), None)
+        if activated:
+            return await msg.answer(f"Добро пожаловать, {activated['full_name']}!", reply_markup=client_menu())
+
+        if any(c['telegram_id'] == msg.from_user.id and c['full_name'] == 'Ожидание' for c in client_entries):
+            return await msg.answer("Вы зарегистрированы, ожидайте активации.")
+
+        return await msg.answer("Ваш номер принят. Ожидайте, пока рассрочник добавит вас в систему.")
+
     else:
-        # Если вообще никого нет — создаём запись с ожиданием
         await db.add_client(None, "Ожидание", phone, msg.from_user.id)
         await msg.answer("Ваш номер принят. Ожидайте, пока рассрочник добавит вас в систему.")
 
@@ -149,18 +154,15 @@ async def payment_history(msg: Message, state: FSMContext):
 
         payments = await db.get_payments_by_installment(inst['id'])
         if not payments:
-            await msg.answer(f"🧾 Рассрочка от: {client['full_name']}\nОплат пока не зафиксировано.")
+            await msg.answer(f"📟 Рассрочка от: {client['full_name']}\nОплат пока не зафиксировано.")
             continue
 
         lines = [
-            f"{p['paid_at']}: {int(p['amount'])} ₽ {'✅' if p['is_confirmed'] else '🕓 Ожидает подтверждения'}"
+            f"{p['paid_at']}: {int(p['amount'])} ₽ {'✅' if p['is_confirmed'] else '🌁 Ожидает подтверждения'}"
             for p in payments
         ]
 
-        await msg.answer(
-            f"🧾 Рассрочка от: {client['full_name']}\n" +
-            "\n".join(lines)
-        )
+        await msg.answer(f"📟 Рассрочка от: {client['full_name']}\n" + "\n".join(lines))
 
     await msg.answer("Это все ваши истории оплат.")
 
