@@ -131,8 +131,12 @@ async def client_finish(msg: Message, state: FSMContext):
         return await msg.answer(f"❌ Не все данные заполнены: {', '.join(missing)}")
 
     inst = await db.get_installer_by_telegram(msg.from_user.id)
-    await db.add_client(inst['id'], data['full_name'], data['phone'], passport_number=data['passport_number'])
-    client = await db.get_client_by_phone(data['phone'])
+
+    # 🔧 ZimmerFix: получить клиента с учётом рассрочника
+    client = await db.get_client_by_phone_and_installer(data['phone'], inst['id'])
+    if not client:
+        await db.add_client(inst['id'], data['full_name'], data['phone'], passport_number=data['passport_number'])
+        client = await db.get_client_by_phone_and_installer(data['phone'], inst['id'])
 
     rate = float(await db.get_installer_rate(inst['id'], data['months']))
     total = round(data['amount'] * (1 + rate / 100), 2)

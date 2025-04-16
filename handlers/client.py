@@ -43,16 +43,30 @@ async def tester_access_client(msg: Message, state: FSMContext):
 
 @client_router.message(F.contact)
 async def handle_contact(msg: Message):
-    phone = msg.contact.phone_number.replace('+7', '7').replace(' ', '').replace('(', '').replace(')', '').replace('-',
-                                                                                                                   '')
-    existing = await db.get_client_by_phone(phone)
-    if existing:
-        await db.update_client_telegram(phone, msg.from_user.id)
-        if existing['full_name'] == 'Ожидание':
-            await msg.answer("Вы зарегистрированы, ожидайте активации.")
+    phone = msg.contact.phone_number.replace('+7', '7') \
+        .replace(' ', '').replace('(', '').replace(')', '').replace('-', '')
+
+    # Найти ВСЕХ клиентов по этому номеру
+    client_entries = await db.get_clients_by_phone(phone)
+
+    if client_entries:
+        for client in client_entries:
+            # Если Telegram ID еще не установлен — обновляем
+            if not client['telegram_id']:
+                await db.update_client_telegram(phone, msg.from_user.id, client['installer_id'])
+
+        # Ищем первую запись с уже установленным Telegram ID
+        active = next((c for c in client_entries if c['telegram_id'] == msg.from_user.id), None)
+
+        if active:
+            if active['full_name'] == 'Ожидание':
+                await msg.answer("Вы зарегистрированы, ожидайте активации.")
+            else:
+                await msg.answer(f"Добро пожаловать, {active['full_name']}!", reply_markup=client_menu())
         else:
-            await msg.answer(f"Добро пожаловать, {existing['full_name']}!", reply_markup=client_menu())
+            await msg.answer("Ваш номер принят. Ожидайте, пока рассрочник добавит вас в систему.")
     else:
+        # Если вообще никого нет — создаём запись с ожиданием
         await db.add_client(None, "Ожидание", phone, msg.from_user.id)
         await msg.answer("Ваш номер принят. Ожидайте, пока рассрочник добавит вас в систему.")
 
