@@ -54,7 +54,7 @@ async def get_phone(msg: Message, state: FSMContext):
     await db.add_installer(msg.from_user.id, full_name, phone, trial_days=3)
 
     # 💳 Предлагаем оплату сразу (вместо пробного)
-    payment_url = await init_payment(msg.from_user.id, 15000)
+    payment_url = await init_payment(msg.from_user.id, 1)
 
     await state.clear()
     await msg.answer(
