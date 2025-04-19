@@ -1,8 +1,9 @@
 import hashlib
 import httpx
+from datetime import datetime
 
-TERMINAL_KEY = "1744963951979DEMO"
-PASSWORD = "mdkv%v&iEH6b4#hA"
+TERMINAL_KEY = "1744963952023"  # боевой терминал
+PASSWORD = "cBqgkfe4ltpEvj#Q"
 INIT_URL = "https://securepay.tinkoff.ru/v2/Init"
 
 
@@ -15,10 +16,11 @@ def generate_token(data: dict, password: str) -> str:
 
 
 async def init_payment(telegram_id: int, amount: int, description: str = "Оплата доступа"):
+    order_id = f"access_{telegram_id}_{datetime.now().strftime('%Y%m%d%H%M%S')}"
     data = {
         "TerminalKey": TERMINAL_KEY,
         "Amount": amount * 100,
-        "OrderId": f"access_{telegram_id}",
+        "OrderId": order_id,
         "Description": description
     }
 

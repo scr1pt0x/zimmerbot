@@ -4,6 +4,8 @@ from aiogram import Bot, Dispatcher
 from aiogram.enums import ParseMode
 from aiogram.client.default import DefaultBotProperties
 from aiogram.fsm.storage.memory import MemoryStorage
+from aiogram.types import Update
+from aiohttp import web
 
 from handlers.client import client_router
 from handlers.installer import installer_router
@@ -31,16 +33,47 @@ dp.include_routers(
     lender_router
 )
 
+
+async def handle_webhook(request):
+    data = await request.json()
+    if data.get("Status") == "CONFIRMED" and data.get("OrderId", "").startswith("access_"):
+        telegram_id = int(data["OrderId"].split("_")[1])
+        inst = await db.get_installer_by_telegram(telegram_id)
+        if inst:
+            await db.extend_installer_access(inst['id'])
+            try:
+                await bot.send_message(telegram_id, "✅ Оплата прошла успешно. Доступ продлён на 6 месяцев.")
+            except Exception as e:
+                logging.warning(f"Не удалось отправить сообщение: {e}")
+    return web.Response(text="OK")
+
+
 async def main():
     try:
         await db.init_db()
         logging.info("✅ DB подключена")
         asyncio.create_task(reminder_loop(bot))
         logging.info("🔁 Запущен цикл напоминаний и контроля доступа")
-        logging.info("🤖 ZimmerBot запущен и готов к работе")
-        await dp.start_polling(bot, allowed_updates=dp.resolve_used_update_types())
+
+        app = web.Application()
+        app.router.add_post("/tinkoff-webhook", handle_webhook)
+
+        # Запуск polling и webhook одновременно (если нужно только webhook — отключи polling)
+        asyncio.create_task(dp.start_polling(bot, allowed_updates=dp.resolve_used_update_types()))
+
+        runner = web.AppRunner(app)
+        await runner.setup()
+        site = web.TCPSite(runner, "0.0.0.0", 8080)
+        await site.start()
+
+        logging.info("🌐 Webhook приёмник запущен на /tinkoff-webhook")
+
+        while True:
+            await asyncio.sleep(3600)
+
     except Exception as e:
         logging.exception("❌ Ошибка при запуске бота:", exc_info=e)
+
 
 if __name__ == "__main__":
     asyncio.run(main())
