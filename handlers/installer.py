@@ -21,7 +21,7 @@ async def start_installer(msg: Message, state: FSMContext):
             await state.set_state(InstallerRegistration.waiting_for_payment)
 
             # 💳 Генерация ссылки через Tinkoff API (тестовая)
-            payment_url = await init_payment(msg.from_user.id, 15000)
+            payment_url = await init_payment(msg.from_user.id, 1)
 
             return await msg.answer(
                 f"⛔️ Ваш доступ истёк.\n\n"
