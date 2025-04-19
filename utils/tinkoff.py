@@ -1,11 +1,11 @@
 import hashlib
-import logging
-
 import httpx
+import logging
 from datetime import datetime
 
-TERMINAL_KEY = "1744963952023"  # боевой терминал
-PASSWORD = "cBqgkfe4ltpEvj#Q"
+# ⚠️ Сейчас включён тестовый терминал
+TERMINAL_KEY = "1744963951979DEMO"
+PASSWORD = "mdkv%v&iEH6b4#hA"
 INIT_URL = "https://securepay.tinkoff.ru/v2/Init"
 
 
@@ -23,7 +23,8 @@ async def init_payment(telegram_id: int, amount: int, description: str = "Опл
         "TerminalKey": TERMINAL_KEY,
         "Amount": amount * 100,
         "OrderId": order_id,
-        "Description": description
+        "Description": description,
+        "PayType": "ALL"  # позволяет выбрать СБП или карту
     }
 
     data["Token"] = generate_token(data, PASSWORD)
