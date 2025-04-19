@@ -24,7 +24,7 @@ async def init_payment(telegram_id: int, amount: int, description: str = "Опл
         "Amount": amount * 100,
         "OrderId": order_id,
         "Description": description,
-        "PayType": "ALL"  # позволяет выбрать СБП или карту
+#        "PayType": "ALL" позволяет выбрать СБП или карту
     }
 
     data["Token"] = generate_token(data, PASSWORD)
