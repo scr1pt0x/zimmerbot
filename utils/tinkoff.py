@@ -30,6 +30,7 @@ async def init_payment(telegram_id: int, amount: int, description: str = "Опл
         r = await client.post(INIT_URL, json=data)
         r.raise_for_status()
         response = r.json()
+        print("Tinkoff init response:", response)
         if response.get("Success"):
             return response["PaymentURL"]
         return None
