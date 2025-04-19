@@ -2,3 +2,5 @@ aiogram==3.19.0
 asyncpg==0.29.0
 python-dotenv==1.0.1
 python-dateutil~=2.9.0.post0
+httpx~=0.28.1
+utils~=1.0.2

@@ -25,12 +25,12 @@ async def get_admin_ids():
         return [r['telegram_id'] for r in rows]
 
 # --- Рассрочники ---
-async def add_installer(telegram_id, full_name, phone_number):
+async def add_installer(telegram_id, full_name, phone_number, trial_days: int = 180):
     async with pool.acquire() as conn:
         await conn.execute("""
             INSERT INTO installers (telegram_id, full_name, phone_number, is_active, access_until)
-            VALUES ($1, $2, $3, TRUE, CURRENT_DATE + INTERVAL '180 days')
-        """, telegram_id, full_name, phone_number)
+            VALUES ($1, $2, $3, TRUE, CURRENT_DATE + $4 * INTERVAL '1 day')
+        """, telegram_id, full_name, phone_number, trial_days)
 
 async def get_installer_by_telegram(telegram_id):
     async with pool.acquire() as conn:

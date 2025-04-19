@@ -26,9 +26,9 @@ async def handle_client_entry(msg: Message, state: FSMContext):
     if not client_entries:
         await msg.answer(
             "Пожалуйста, отправьте ваш номер телефона. Нажмите кнопку ниже.\n"
-            "🧪 Или нажмите кнопку ниже, если вы специалист ЮKassa."
         )
         return await msg.answer("👇👇👇", reply_markup=send_phone_keyboard)
+
 
     # Если есть хотя бы один полноценный клиент — заходим
     activated = next((c for c in client_entries if c['full_name'] != 'Ожидание'), None)
@@ -37,12 +37,6 @@ async def handle_client_entry(msg: Message, state: FSMContext):
 
     # Если все записи — 'Ожидание'
     return await msg.answer("Вы зарегистрированы, но ещё не активированы. Ожидайте, пока вас подтвердит рассрочник.")
-
-
-@client_router.message(F.text == "🧪 Я тестер ЮKassa (клиент)")
-async def tester_access_client(msg: Message, state: FSMContext):
-    await state.clear()
-    await msg.answer("✅ Добро пожаловать в меню клиента, специалист ЮKassa!", reply_markup=client_menu())
 
 
 @client_router.message(F.contact)

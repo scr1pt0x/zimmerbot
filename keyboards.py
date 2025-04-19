@@ -55,19 +55,10 @@ def installer_menu():
 send_phone_keyboard = ReplyKeyboardMarkup(
     keyboard=[
         [KeyboardButton(text="📱 Отправить номер", request_contact=True)],
-        [KeyboardButton(text="🧪 Я тестер ЮKassa (клиент)")],
-        [KeyboardButton(text="🔙 Назад")]
+        [KeyboardButton(text="🔙 Назад")],
     ],
     resize_keyboard=True,
     one_time_keyboard=True
-)
-
-# Клавиатура для тестеров ЮKassa (после регистрации)
-tester_keyboard = ReplyKeyboardMarkup(
-    keyboard=[
-        [KeyboardButton(text="🧪 Я тестер ЮKassa (рассрочник)")]
-    ],
-    resize_keyboard=True
 )
 
 
@@ -81,24 +72,3 @@ admin_menu = ReplyKeyboardMarkup(
     ],
     resize_keyboard=True
 )
-
-# Inline подтверждение заявки
-# def confirmation_keyboard(telegram_id: int) -> InlineKeyboardMarkup:
-#     return InlineKeyboardMarkup(
-#         inline_keyboard=[
-#             [
-#                 InlineKeyboardButton(text="✅ Активировать", callback_data=f"approve_{telegram_id}"),
-#                 InlineKeyboardButton(text="❌ Удалить", callback_data=f"reject_{telegram_id}")
-#             ]
-#         ]
-#     )
-
-# def confirmation_keyboard_access(installer_id: int) -> InlineKeyboardMarkup:
-#     return InlineKeyboardMarkup(
-#         inline_keyboard=[
-#             [
-#                 InlineKeyboardButton(text="✅ Продлить", callback_data=f"renew_accept_{installer_id}"),
-#                 InlineKeyboardButton(text="❌ Отклонить", callback_data=f"renew_reject_{installer_id}")
-#             ]
-#         ]
-#     )
