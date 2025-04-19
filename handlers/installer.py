@@ -20,7 +20,7 @@ async def start_installer(msg: Message, state: FSMContext):
         if inst.get('access_until') and inst['access_until'] < date.today():
             await state.set_state(InstallerRegistration.waiting_for_payment)
 
-            # 💳 Генерация ссылки через Tinkoff API (тестовая)
+            # 💳 Генерация ссылки через Tinkoff API (боевая)
             payment_url = await init_payment(msg.from_user.id, 1)
 
             return await msg.answer(
