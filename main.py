@@ -4,7 +4,6 @@ from aiogram import Bot, Dispatcher
 from aiogram.enums import ParseMode
 from aiogram.client.default import DefaultBotProperties
 from aiogram.fsm.storage.memory import MemoryStorage
-from aiogram.types import Update
 from aiohttp import web
 
 from handlers.client import client_router
@@ -36,10 +35,13 @@ dp.include_routers(
 
 async def handle_webhook(request):
     data = await request.json()
+    logging.info(f"Webhook data received: {data}")
+
     if data.get("Status") == "CONFIRMED" and data.get("OrderId", "").startswith("access_"):
         telegram_id = int(data["OrderId"].split("_")[1])
         inst = await db.get_installer_by_telegram(telegram_id)
         if inst:
+            logging.info(f"✅ Webhook: продлеваем доступ для {telegram_id}")
             await db.extend_installer_access(inst['id'])
             try:
                 await bot.send_message(telegram_id, "✅ Оплата прошла успешно. Доступ продлён на 6 месяцев.")
@@ -58,7 +60,6 @@ async def main():
         app = web.Application()
         app.router.add_post("/tinkoff-webhook", handle_webhook)
 
-        # Запуск polling и webhook одновременно (если нужно только webhook — отключи polling)
         asyncio.create_task(dp.start_polling(bot, allowed_updates=dp.resolve_used_update_types()))
 
         runner = web.AppRunner(app)
