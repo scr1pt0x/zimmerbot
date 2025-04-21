@@ -21,7 +21,7 @@ async def start_installer(msg: Message, state: FSMContext):
             await state.set_state(InstallerRegistration.waiting_for_payment)
 
             # 💳 Генерация ссылки через Tinkoff API (боевая)
-            payment_url = await init_payment(msg.from_user.id, 1)
+            payment_url = await init_payment(msg.from_user.id, 15000)
 
             return await msg.answer(
                 f"⛔️ Ваш доступ истёк.\n\n"
@@ -54,7 +54,7 @@ async def get_phone(msg: Message, state: FSMContext):
     await db.add_installer(msg.from_user.id, full_name, phone, trial_days=3)
 
     # 💳 Предлагаем оплату сразу (вместо пробного)
-    payment_url = await init_payment(msg.from_user.id, 1)
+    payment_url = await init_payment(msg.from_user.id, 15000)
 
     await state.clear()
     await msg.answer(
