@@ -253,13 +253,15 @@ async def get_all_installments_by_client_id(client_id):
             "SELECT * FROM installments WHERE client_id = $1 ORDER BY id DESC", client_id
         )
 
+
 async def extend_installer_access(installer_id, days=180):
     async with pool.acquire() as conn:
         await conn.execute("""
             UPDATE installers
-            SET access_until = CURRENT_DATE + $1::INTEGER
+            SET access_until = GREATEST(access_until, CURRENT_DATE) + $1 * INTERVAL '1 day'
             WHERE id = $2
         """, days, installer_id)
+
 
 
 async def get_db_size_mb():
