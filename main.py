@@ -1,5 +1,6 @@
 import asyncio
 import logging
+import os
 from aiogram import Bot, Dispatcher
 from aiogram.enums import ParseMode
 from aiogram.client.default import DefaultBotProperties
@@ -60,7 +61,8 @@ async def main():
         app = web.Application()
         app.router.add_post("/tinkoff-webhook", handle_webhook)
 
-        asyncio.create_task(dp.start_polling(bot, allowed_updates=dp.resolve_used_update_types()))
+        if os.getenv("ROLE") == "bot":
+            asyncio.create_task(dp.start_polling(bot, allowed_updates=dp.resolve_used_update_types()))
 
         runner = web.AppRunner(app)
         await runner.setup()
