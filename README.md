@@ -1,11 +1,8 @@
-![Build](https://img.shields.io/badge/ZimmerBot-Running-green?style=flat-square&logo=telegram)
+# ZimmerBot — учёт рассрочек в Telegram
 
-# ⚡️ ZimmerBot
+Бот регистрирует клиентов, ведёт учёт платежей и напоминает о сроках. Клиент отправляет чек в чат, а сотрудник проверяет платёж и подтверждает его.
 
-🔥 Telegram-бот для управления рассрочками.  
-Создан по архитектуре **Scr1ptox™**. Работает как кредитное бюро.
-
----
+**Технологии** — Python, aiogram, asyncpg, PostgreSQL.
 
 ## 🚀 Возможности
 
@@ -35,7 +32,7 @@
 ## 📦 Установка
 
 ```bash
-git clone https://github.com/scr1ptox/zimmerbot.git
+git clone https://github.com/scr1pt0x/zimmerbot.git
 cd zimmerbot
 python3 -m venv .venv
 source .venv/bin/activate
